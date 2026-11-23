@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Dark charcoal / slate with emerald accent */
+    --background: 222 22% 7%;
+    --foreground: 210 20% 96%;
+    --card: 220 18% 10%;
+    --card-foreground: 210 20% 96%;
+    --popover: 220 18% 11%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 160 84% 39%;
+    --primary-foreground: 160 100% 98%;
+    --secondary: 217 16% 17%;
+    --secondary-foreground: 210 20% 96%;
+    --muted: 217 16% 15%;
+    --muted-foreground: 215 14% 62%;
+    --accent: 217 16% 17%;
+    --accent-foreground: 210 20% 96%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 217 15% 18%;
+    --input: 217 15% 22%;
+    --ring: 160 84% 39%;
+    --radius: 0.75rem;
+  }
+  * { @apply border-border; }
+  html { color-scheme: dark; }
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image: radial-gradient(ellipse at top, hsl(160 60% 20% / 0.08), transparent 60%);
+    background-attachment: fixed;
+  }
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 999px; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Thermal receipt printing                                            */
+/* ------------------------------------------------------------------ */
+.receipt { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color: #000; background: #fff; }
+.receipt-58 { width: 58mm; font-size: 10px; }
+.receipt-80 { width: 80mm; font-size: 12px; }
+
+@media print {
+  @page { margin: 0; }
+  html, body { background: #fff !important; background-image: none !important; color: #000 !important; }
+  .no-print { display: none !important; }
+  .receipt { box-shadow: none !important; margin: 0 !important; padding: 2mm 3mm !important; }
+}
