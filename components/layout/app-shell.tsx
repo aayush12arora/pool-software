@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { CircleDot, LogOut, Menu, X } from "lucide-react";
+import { CircleDot, Lock, LogOut, Menu, X } from "lucide-react";
 import { can } from "@/lib/auth/permissions";
 import { cn, titleCase } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const items = NAV_ITEMS.filter((i) => can(session.role, i.permission));
+  // UI guard mirrors the server-side checks enforced by every API route.
+  const section = NAV_ITEMS.find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+  const allowed = !section || can(session.role, section.permission);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -96,7 +99,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button variant="ghost" size="icon" onClick={() => setOpen(true)}><Menu /></Button>
           <span className="truncate font-semibold">{session.club.name}</span>
         </header>
-        <main className="flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10">{children}</main>
+        <main className="flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10">
+          {allowed ? children : (
+            <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground"><Lock className="h-8 w-8" /><p>You don&apos;t have access to this section.</p></div>
+          )}
+        </main>
         {/* Mobile bottom navigation */}
         <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-card/95 backdrop-blur lg:hidden">
           {items.filter((i) => i.mobile).slice(0, 4).map((item) => {

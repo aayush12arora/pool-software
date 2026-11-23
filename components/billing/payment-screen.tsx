@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle2, CircleDot, Copy, Download, Eye, EyeOff, Printer, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, CheckCircle2, CircleDot, Copy, Download, Eye, EyeOff, Printer, Undo2 } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import { apiFetch } from "@/lib/api/client";
@@ -22,7 +22,7 @@ type Detail = { invoice: Invoice; items: InvoiceItem[]; payments: (Payment & { s
 export function PaymentScreen({ initial, club, perms, publicUrl }: {
   initial: Detail;
   club: { name: string; logoUrl: string | null; timezone: string; upiId: string | null; upiEnabled: boolean; receiptPaper: "58mm" | "80mm"; methods: PaymentMethod[] };
-  perms: { canVerifyUpi: boolean; canRecord: boolean; canReverse: boolean };
+  perms: { canVerifyUpi: boolean; canRecord: boolean; canReverse: boolean; canCancel: boolean };
   publicUrl: string;
 }) {
   const { data, refresh } = useApi<Detail>(`/api/invoices/${initial.invoice.id}`, { refreshInterval: 15_000 });
@@ -38,6 +38,18 @@ export function PaymentScreen({ initial, club, perms, publicUrl }: {
     try {
       await apiFetch(`/api/payments/${p.id}/reverse`, { method: "POST", json: { reason } });
       toast.success("Payment reversed");
+      void refresh();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function cancelInvoice() {
+    const reason = window.prompt("Cancel this invoice? Enter a reason (all payments must be reversed first):");
+    if (!reason) return;
+    try {
+      await apiFetch(`/api/invoices/${inv.id}/cancel`, { method: "POST", json: { reason } });
+      toast.success("Invoice cancelled");
       void refresh();
     } catch (e) {
       toast.error((e as Error).message);
@@ -120,6 +132,9 @@ export function PaymentScreen({ initial, club, perms, publicUrl }: {
           <Button variant="outline" size="sm" onClick={() => setCustomerMode((m) => !m)}>{customerMode ? <EyeOff /> : <Eye />}{customerMode ? "Staff view" : "Customer display"}</Button>
           <Button variant="outline" size="sm" asChild><Link href={`/billing/${inv.id}/receipt?paper=${club.receiptPaper}`} target="_blank"><Printer /> Receipt</Link></Button>
           <Button variant="outline" size="sm" asChild><a href={`/api/invoices/${inv.id}/pdf`}><Download /> PDF</a></Button>
+          {perms.canCancel && inv.status !== "cancelled" && inv.amount_paid === 0 && inv.amount_credited === 0 && (
+            <Button variant="outline" size="sm" className="text-red-400" onClick={cancelInvoice}><Ban /> Cancel invoice</Button>
+          )}
         </div>
       </div>
 

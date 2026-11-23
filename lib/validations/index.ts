@@ -232,7 +232,7 @@ export const settingsSchema = z
     currency: z.enum(["INR"]),
     timezone: z.string().min(3).max(60).refine((tz) => { try { new Intl.DateTimeFormat("en", { timeZone: tz }); return true; } catch { return false; } }, "Unknown timezone"),
     upi_enabled: z.boolean(),
-    upi_id: z.preprocess((v) => (v === "" ? null : v), z.string().trim().regex(/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$/, "Invalid UPI ID").nullable()),
+    upi_id: z.preprocess((v) => (v === "" ? null : v), z.string().trim().regex(/^[a-zA-Z0-9.\-_]{1,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$/, "Invalid UPI ID").nullable()),
     upi_merchant_name: optionalText(50),
     enabled_payment_methods: z.array(z.enum(paymentMethods)).min(1),
     staff_can_verify_upi: z.boolean(),

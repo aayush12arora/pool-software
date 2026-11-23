@@ -6,7 +6,7 @@
  */
 import { paiseToDecimalString, toPaise } from "@/lib/billing/money";
 
-const VPA_RE = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$/;
+const VPA_RE = /^[a-zA-Z0-9.\-_]{1,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$/;
 
 export function isValidUpiId(vpa: string | null | undefined): boolean {
   return !!vpa && VPA_RE.test(vpa.trim());
