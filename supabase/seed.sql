@@ -4,7 +4,7 @@
 -- =============================================================================
 
 insert into public.club_settings (id, club_name, address, phone, upi_merchant_name, receipt_header)
-values (1, 'Cue & Paddle Club', '123 Main Road, Your City', '+91 90000 00000', 'Cue and Paddle Club', 'Pool • Snooker • Games Lounge')
+values (1, 'The Play Arena', '123 Main Road, Your City', '+91 90000 00000', 'The Play Arena', 'Pool • Snooker • Games Arena')
 on conflict (id) do nothing;
 
 insert into public.game_categories (name, slug, color, sort_order) values

@@ -15,7 +15,11 @@ const money = z.coerce.number().min(0, "Must be zero or more").max(10_000_000).m
 const positiveMoney = z.coerce.number().positive("Must be greater than zero").max(10_000_000).multipleOf(0.01, "At most 2 decimals");
 
 // ---- Auth -----------------------------------------------------------------
-export const loginSchema = z.object({ email: z.string().trim().email(), password: z.string().min(1).max(200) });
+// Login IDs look like emails but may omit a domain suffix (e.g. "name@club").
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().max(254).regex(/^[^\s@]+@[^\s@]+$/, "Enter your login ID (e.g. name@club)"),
+  password: z.string().min(1).max(200),
+});
 export const forgotPasswordSchema = z.object({ email: z.string().trim().email() });
 export const resetPasswordSchema = z.object({ password: z.string().min(8, "Use at least 8 characters").max(200) });
 

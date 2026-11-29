@@ -33,8 +33,8 @@ export function LoginForm() {
     <Card>
       <CardContent className="pt-5">
         <form onSubmit={onSubmit} className="space-y-4">
-          <FormField label="Email" htmlFor="email" error={form.formState.errors.email?.message}>
-            <Input id="email" type="email" autoComplete="email" autoFocus {...form.register("email")} />
+          <FormField label="Login ID / email" htmlFor="email" error={form.formState.errors.email?.message}>
+            <Input id="email" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" autoFocus {...form.register("email")} />
           </FormField>
           <FormField label="Password" htmlFor="password" error={form.formState.errors.password?.message}>
             <Input id="password" type="password" autoComplete="current-password" {...form.register("password")} />
