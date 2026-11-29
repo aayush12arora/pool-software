@@ -72,7 +72,7 @@ Next.js (React UI) ──► Route Handlers in app/api/* (auth, Zod validation, 
 **Staff & security**
 - Supabase email/password auth, logout, password reset (email link → `/auth/callback` → `/reset-password`), and protected routes via middleware.
 - Roles are **owner**, **manager** and **staff**. Permissions are enforced in **every route handler** (`lib/auth/permissions.ts`); the UI uses the same matrix only to hide controls.
-- The owner creates staff logins and can assign roles, disable access (which also signs the user out) and view each person's activity. A user can't disable or demote themselves, and the last owner can't be removed.
+- The in-app Staff screen and `/api/staff` endpoints are **disabled** in this deployment. Logins are created in the Supabase dashboard (Authentication → Add user) and given a role by setting `profiles.role` / `is_active`.
 - Audit log (append-only), rate limiting on login, payments and the webhook, security headers, and CSV formula-injection protection.
 
 **Settings**: club profile (logo upload to Storage, address, phone, GSTIN, currency, timezone, operating hours), equipment and rates (with a live price preview), game categories, tax, discounts, rounding, invoice prefix, equipment-release workflow, negative stock, UPI ID and merchant name, enabled payment methods, gateway, and receipt header, footer and paper size.
@@ -130,7 +130,6 @@ Every endpoint returns `{ "success": true, "data": … }` or `{ "success": false
 | `GET /api/ledger/:customerId` · `GET /api/ledger/outstanding` · `POST /api/ledger/repayment` · `POST /api/ledger/adjustment` | adjust: manager+ |
 | `GET /api/reports/revenue?from&to&group_by` · `GET /api/reports/export?type=revenue,invoices,payments,utilization,customers,outstanding` | manager+ |
 | `GET/PATCH /api/settings` · `POST /api/settings/logo` | view: all · edit: owner |
-| `GET/POST /api/staff` · `PATCH /api/staff/:id` · `GET /api/staff/:id/activity` | owner |
 | `GET/POST /api/reservations` · `PATCH /api/reservations/:id` | all |
 | `GET /api/public/invoices/:token` | public, read-only status |
 
@@ -146,7 +145,7 @@ npm run typecheck
 
 - **Unit tests** (`tests/unit`) cover: hourly, per-minute, package, per-round and custom pricing; ₹300/h × 1h30m = ₹450; 15/30/60-minute increments; rounding up/down/nearest; grace minutes; minimum duration; discount, tax and rounding totals; invoice items summing to the subtotal; UPI URI encoding and injection resistance; split and partial payment validation; invoice status derivation; Razorpay signature checks; ledger running balances; the role permission matrix; and report aggregation (credit not counted as collected, timezone day bucketing, utilisation).
 - **DB integration tests** (`tests/db`) cover: session start and stop; **8 concurrent starts with exactly one winner**; idempotent end; full billing using the TypeScript engine plus SQL; F&B mismatch rejection; partial and split payments; credit going to the ledger; repayments; over-payment, walk-in credit and settled-invoice rejection; **6 concurrent duplicate payments processed once**; webhook de-duplication; reversals; cancellation; immutability triggers; invoice CHECK constraints; gapless invoice numbers; stock decrement, negative-stock block and return; counter sales; and **RLS** (anon and inactive users see nothing, no browser writes, the business functions can't be called from the browser, and sign-ups can't self-elevate).
-- **End-to-end** (run during development against GoTrue + PostgREST + PostgreSQL with Playwright): login → start game (new customer) → duplicate start rejected (409) → add F&B → end → bill ₹666.70 incl. 18% GST → UPI QR → split 200 cash + 300 UPI(UTR) + 166.70 credit → equipment back to Available → ledger debit → repayment → 58/80 mm receipt and PDF → counter sale → reports and CSV → staff gets 403 on settings, rates, reports, reversals and staff management → disabled staff gets 401 immediately → public bill page.
+- **End-to-end** (run during development against GoTrue + PostgREST + PostgreSQL with Playwright): login → start game (new customer) → duplicate start rejected (409) → add F&B → end → bill ₹666.70 incl. 18% GST → UPI QR → split 200 cash + 300 UPI(UTR) + 166.70 credit → equipment back to Available → ledger debit → repayment → 58/80 mm receipt and PDF → counter sale → reports and CSV → staff gets 403 on settings, rates, reports and reversals → disabled staff gets 401 immediately → public bill page.
 
 CI (`.github/workflows/ci.yml`) runs the typecheck, unit tests, DB tests and production build on every push.
 
@@ -200,7 +199,7 @@ cp .env.example .env.local      # fill in your Supabase project values
 ```
 app/(auth)        login, forgot/reset password
 app/(dashboard)   dashboard, equipment (live floor), pos, invoices, customers, dues,
-                  reservations, sessions, products, reports, staff, settings, audit
+                  reservations, sessions, products, reports, settings, audit
 app/billing/[id]  customer payment screen + /receipt (thermal print)
 app/payment/[t]   public read-only customer bill
 app/api/**        route handlers (REST)

@@ -1,4 +1,4 @@
-import { BarChart3, CalendarClock, ClipboardList, Coffee, Gauge, History, LayoutGrid, Package, Receipt, Settings, ShieldCheck, Users, Wallet } from "lucide-react";
+import { BarChart3, CalendarClock, ClipboardList, Coffee, Gauge, History, LayoutGrid, Package, Receipt, Settings, Users, Wallet } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
 
 export const NAV_ITEMS: { href: string; label: string; icon: typeof Gauge; permission: Permission; mobile?: boolean }[] = [
@@ -12,7 +12,6 @@ export const NAV_ITEMS: { href: string; label: string; icon: typeof Gauge; permi
   { href: "/sessions", label: "Session History", icon: History, permission: "sessions.view" },
   { href: "/products", label: "Products & Stock", icon: Package, permission: "products.view" },
   { href: "/reports", label: "Reports", icon: BarChart3, permission: "reports.view" },
-  { href: "/staff", label: "Staff", icon: ShieldCheck, permission: "staff.manage" },
   { href: "/settings", label: "Settings", icon: Settings, permission: "settings.view" },
   { href: "/audit", label: "Audit Log", icon: ClipboardList, permission: "audit.view" },
 ];
