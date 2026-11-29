@@ -15,13 +15,14 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { BillBreakdown } from "./bill-breakdown";
 import { PaymentForm } from "./payment-form";
 import { UpiQr } from "./upi-qr";
+import { chooseQr } from "@/lib/payments/qr-choice";
 import type { Invoice, InvoiceItem, Payment, PaymentMethod } from "@/types/db";
 
 type Detail = { invoice: Invoice; items: InvoiceItem[]; payments: (Payment & { staff?: { full_name: string } | null })[]; upi_uri: string | null };
 
 export function PaymentScreen({ initial, club, perms, publicUrl }: {
   initial: Detail;
-  club: { name: string; logoUrl: string | null; timezone: string; upiId: string | null; upiEnabled: boolean; receiptPaper: "58mm" | "80mm"; methods: PaymentMethod[] };
+  club: { name: string; logoUrl: string | null; timezone: string; upiId: string | null; upiEnabled: boolean; qrMode: "dynamic" | "uploaded"; paymentQrUrl: string | null; receiptPaper: "58mm" | "80mm"; methods: PaymentMethod[] };
   perms: { canVerifyUpi: boolean; canRecord: boolean; canReverse: boolean; canCancel: boolean };
   publicUrl: string;
 }) {
@@ -31,6 +32,7 @@ export function PaymentScreen({ initial, club, perms, publicUrl }: {
   const inv = d.invoice;
   const [customerMode, setCustomerMode] = useState(false);
   const settled = inv.balance_due <= 0 && inv.status !== "cancelled";
+  const qr = chooseQr({ qr_mode: club.qrMode, payment_qr_url: club.paymentQrUrl, upi_enabled: club.upiEnabled }, inv, d.upi_uri);
 
   async function reverse(p: Payment) {
     const reason = window.prompt(`Reverse ${p.method.toUpperCase()} payment of ${formatCurrency(p.amount)}? Enter a reason:`);
@@ -95,7 +97,20 @@ export function PaymentScreen({ initial, club, perms, publicUrl }: {
             </div>
           ) : inv.status === "cancelled" ? (
             <div className="py-6 text-lg text-muted-foreground">This invoice was cancelled.</div>
-          ) : d.upi_uri ? (
+          ) : qr.kind === "image" ? (
+            <>
+              <div className="text-sm text-muted-foreground">Scan with any UPI app to pay</div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr.url} alt="Payment QR code" className="rounded-2xl bg-white object-contain p-3 shadow-lg shadow-emerald-500/10" style={{ width: customerMode ? 320 : 260, height: customerMode ? 320 : 260 }} />
+              <div className="text-3xl font-bold tabular text-primary">{formatCurrency(inv.balance_due)}</div>
+              <div className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-200">Enter exactly <b>{formatCurrency(inv.balance_due)}</b> in your UPI app</div>
+              <ol className="max-w-xs space-y-1 text-left text-xs text-muted-foreground">
+                <li>1. Open GPay, PhonePe, Paytm or your bank app and scan.</li>
+                <li>2. Type the amount shown above and pay.</li>
+                <li>3. Show the success screen to staff; we confirm it in our account.</li>
+              </ol>
+            </>
+          ) : qr.kind === "dynamic" && d.upi_uri ? (
             <>
               <div className="text-sm text-muted-foreground">Scan with any UPI app to pay</div>
               <UpiQr value={d.upi_uri} size={customerMode ? 320 : 260} />

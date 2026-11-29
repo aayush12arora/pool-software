@@ -30,6 +30,8 @@ export interface ClubSettings {
   upi_enabled: boolean;
   upi_id: string | null;
   upi_merchant_name: string | null;
+  payment_qr_url: string | null;
+  qr_mode: "dynamic" | "uploaded";
   enabled_payment_methods: PaymentMethod[];
   staff_can_verify_upi: boolean;
   gateway_provider: "none" | "razorpay";

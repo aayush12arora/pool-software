@@ -238,6 +238,7 @@ export const settingsSchema = z
     upi_enabled: z.boolean(),
     upi_id: z.preprocess((v) => (v === "" ? null : v), z.string().trim().regex(/^[a-zA-Z0-9.\-_]{1,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$/, "Invalid UPI ID").nullable()),
     upi_merchant_name: optionalText(50),
+    qr_mode: z.enum(["dynamic", "uploaded"]),
     enabled_payment_methods: z.array(z.enum(paymentMethods)).min(1),
     staff_can_verify_upi: z.boolean(),
     gateway_provider: z.enum(["none", "razorpay"]),

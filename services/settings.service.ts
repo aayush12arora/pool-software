@@ -17,6 +17,8 @@ export function publicSettings(s: ClubSettings) {
     gstin: s.gstin,
     timezone: s.timezone,
     upi_enabled: s.upi_enabled,
+    payment_qr_url: s.payment_qr_url,
+    qr_mode: s.qr_mode,
     receipt_footer: s.receipt_footer,
   };
 }

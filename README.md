@@ -55,6 +55,8 @@ Next.js (React UI) ──► Route Handlers in app/api/* (auth, Zod validation, 
 - Sell to a **running session**, which goes on its consolidated bill, or as a **counter sale** (optionally linked to a customer so it can go on credit). Change quantities or remove items before billing.
 - Stock decrements in the same transaction as the sale. Negative stock is blocked unless the owner enables it. An immutable `inventory_movements` log records every sale, return, restock and adjustment.
 
+**Payment QR choice**: Settings → Payments → "QR shown to customers": either the automatic per-bill UPI QR (exact amount pre-filled, needs your UPI ID) or your own uploaded QR image (e.g. your PhonePe/GPay business QR; customers type the amount). Both appear on the bill screen after a session ends, in customer display mode, and on the customer's phone link.
+
 **Branding & photos**: club logo (Settings → Club) on the sidebar, payment screens, thermal receipts and PDF invoices (PNG/JPEG); product photos (Products → edit → Upload photo, stored in the `product-images` bucket) on the POS tiles; app icon in `app/icon.svg`.
 
 **Receipts**: thermal layouts for 58 mm and 80 mm with dedicated print CSS and no dashboard chrome, reprint at any time, and A4 PDF download (`pdf-lib`).
@@ -81,7 +83,7 @@ Next.js (React UI) ──► Route Handlers in app/api/* (auth, Zod validation, 
 
 ## Database schema
 
-Migrations are in `supabase/migrations/` (five files, applied in order); seed data is in `supabase/seed.sql`.
+Migrations are in `supabase/migrations/` (six files, applied in order); seed data is in `supabase/seed.sql`.
 
 | Table | Purpose |
 |---|---|
@@ -172,7 +174,7 @@ cp .env.example .env.local      # fill in your Supabase project values
 
 1. Create a Supabase project. Then either:
    - with the CLI: `npx supabase link --project-ref <ref>`, then `npx supabase db push`, then run `supabase/seed.sql` in the SQL editor; or
-   - paste the five files in `supabase/migrations/` (in order), then `supabase/seed.sql`, into the SQL editor.
+   - paste the six files in `supabase/migrations/` (in order), then `supabase/seed.sql`, into the SQL editor.
 2. In **Authentication → Providers → Email**, turn **off** "Allow new users to sign up". Staff are created by the owner. Add `<APP_URL>/auth/callback` to the redirect URLs.
 3. Create the first owner:
    ```bash

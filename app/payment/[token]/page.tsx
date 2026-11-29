@@ -4,6 +4,7 @@ import { CircleDot } from "lucide-react";
 import { getInvoiceByToken } from "@/services/invoice.service";
 import { getSettings, publicSettings } from "@/services/settings.service";
 import { upiLinkFor } from "@/services/payment.service";
+import { chooseQr } from "@/lib/payments/qr-choice";
 import { formatCurrency } from "@/lib/billing/money";
 import { formatLocal } from "@/lib/time";
 import { PublicStatus } from "@/components/billing/public-status";
@@ -24,7 +25,8 @@ export default async function PublicPaymentPage({ params }: { params: Promise<{ 
   const club = publicSettings(settings);
   const inv = detail.invoice;
   const uri = upiLinkFor(settings, inv);
-  const qr = uri ? await QRCode.toString(uri, { type: "svg", margin: 1, errorCorrectionLevel: "M" }) : null;
+  const choice = chooseQr(settings, inv, uri);
+  const qr = choice.kind === "dynamic" ? await QRCode.toString(choice.uri, { type: "svg", margin: 1, errorCorrectionLevel: "M" }) : null;
 
   return (
     <div className="mx-auto max-w-md p-4">
@@ -50,7 +52,7 @@ export default async function PublicPaymentPage({ params }: { params: Promise<{ 
           {inv.tax_amount > 0 && <div className="flex justify-between"><span>{inv.tax_name} ({inv.tax_rate}%)</span><span>{formatCurrency(inv.tax_amount)}</span></div>}
           <div className="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>{formatCurrency(inv.total)}</span></div>
         </div>
-        <PublicStatus token={token} initial={{ status: inv.status, balance_due: inv.balance_due, total: inv.total, amount_paid: inv.amount_paid }} qrSvg={qr} upiUri={uri} />
+        <PublicStatus token={token} initial={{ status: inv.status, balance_due: inv.balance_due, total: inv.total, amount_paid: inv.amount_paid }} qrSvg={qr} upiUri={choice.kind === "dynamic" ? choice.uri : null} qrImageUrl={choice.kind === "image" ? choice.url : null} />
       </div>
       <p className="mt-4 text-center text-xs text-muted-foreground">{club.receipt_footer}</p>
     </div>

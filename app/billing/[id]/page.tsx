@@ -21,7 +21,7 @@ export default async function BillingPage({ params }: { params: Promise<{ id: st
   return (
     <PaymentScreen
       initial={{ ...detail, upi_uri: upiLinkFor(settings, detail.invoice) }}
-      club={{ name: settings.club_name, logoUrl: settings.logo_url, timezone: settings.timezone, upiId: settings.upi_id, upiEnabled: settings.upi_enabled, receiptPaper: settings.receipt_paper, methods: settings.enabled_payment_methods }}
+      club={{ name: settings.club_name, logoUrl: settings.logo_url, timezone: settings.timezone, upiId: settings.upi_id, upiEnabled: settings.upi_enabled, qrMode: settings.qr_mode, paymentQrUrl: settings.payment_qr_url, receiptPaper: settings.receipt_paper, methods: settings.enabled_payment_methods }}
       perms={{ canVerifyUpi: canVerifyUpi(auth.role, settings.staff_can_verify_upi), canRecord: can(auth.role, "payments.record"), canReverse: can(auth.role, "payments.reverse"), canCancel: can(auth.role, "invoices.cancel") }}
       publicUrl={`${publicEnv.appUrl}/payment/${detail.invoice.public_token}`}
     />

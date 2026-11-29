@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Save, Upload } from "lucide-react";
+import { Loader2, Save, Trash2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 import { isValidUpiId } from "@/lib/payments/upi";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +18,7 @@ type Section = "club" | "billing" | "payments" | "receipts";
 const FIELDS: Record<Section, (keyof ClubSettings)[]> = {
   club: ["club_name", "address", "phone", "email", "gstin", "currency", "timezone", "operating_hours_per_day"],
   billing: ["tax_enabled", "tax_name", "tax_rate", "total_rounding", "staff_max_discount_percent", "invoice_prefix", "release_equipment_on", "allow_negative_stock"],
-  payments: ["upi_enabled", "upi_id", "upi_merchant_name", "enabled_payment_methods", "staff_can_verify_upi", "gateway_provider", "gateway_key_id"],
+  payments: ["upi_enabled", "upi_id", "upi_merchant_name", "qr_mode", "enabled_payment_methods", "staff_can_verify_upi", "gateway_provider", "gateway_key_id"],
   receipts: ["receipt_header", "receipt_footer", "receipt_paper"],
 };
 
@@ -58,6 +58,30 @@ export function ClubSettingsForm({ section, settings, canManage, onSaved }: { se
     try {
       await apiFetch("/api/settings/logo", { method: "POST", body: fd });
       toast.success("Logo updated");
+      onSaved();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function uploadPaymentQr(file: File) {
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      const s = await apiFetch<ClubSettings>("/api/settings/payment-qr", { method: "POST", body: fd });
+      set("payment_qr_url", s.payment_qr_url);
+      set("qr_mode", "uploaded");
+      toast.success("QR uploaded. It now shows on every bill.");
+      onSaved();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function removePaymentQr() {
+    try {
+      await apiFetch("/api/settings/payment-qr", { method: "DELETE" });
+      toast.success("Uploaded QR removed");
       onSaved();
     } catch (e) {
       toast.error((e as Error).message);
@@ -119,6 +143,30 @@ export function ClubSettingsForm({ section, settings, canManage, onSaved }: { se
               <div className="sm:col-span-2"><Toggle label="Show UPI QR on bills" checked={v.upi_enabled} onChange={(x) => set("upi_enabled", x)} disabled={ro} /></div>
               <FormField label="UPI ID (VPA)" error={v.upi_id && !isValidUpiId(v.upi_id) ? "Invalid UPI ID" : undefined}><Input value={v.upi_id ?? ""} onChange={(e) => set("upi_id", e.target.value.trim())} placeholder="club@okhdfcbank" /></FormField>
               <FormField label="Merchant name (shown in UPI apps)"><Input value={v.upi_merchant_name ?? ""} onChange={(e) => set("upi_merchant_name", e.target.value)} /></FormField>
+              <div className="space-y-3 rounded-lg border p-3 sm:col-span-2">
+                <div>
+                  <div className="text-sm font-medium">QR shown to customers on the bill</div>
+                  <div className="text-xs text-muted-foreground">Appears on the payment screen after a session ends, in customer display mode, and on the bill link customers open on their phone.</div>
+                </div>
+                <Select value={v.qr_mode} onChange={(e) => set("qr_mode", e.target.value as ClubSettings["qr_mode"])}>
+                  <option value="dynamic">Automatic QR from my UPI ID: exact bill amount pre-filled (recommended)</option>
+                  <option value="uploaded" disabled={!v.payment_qr_url}>My own uploaded QR image: customer types the amount</option>
+                </Select>
+                <div className="flex flex-wrap items-center gap-3">
+                  {v.payment_qr_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={v.payment_qr_url} alt="Uploaded payment QR" className="h-28 w-28 rounded-lg bg-white object-contain p-1" />
+                  )}
+                  <div className="flex flex-col gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent">
+                      <Upload className="h-4 w-4" /> {v.payment_qr_url ? "Replace QR image" : "Upload my QR image"} (PNG/JPG/WebP, max 2 MB)
+                      <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={ro} onChange={(e) => e.target.files?.[0] && uploadPaymentQr(e.target.files[0])} />
+                    </label>
+                    {v.payment_qr_url && <Button type="button" variant="ghost" size="sm" className="justify-start text-red-400" onClick={removePaymentQr}><Trash2 /> Remove uploaded QR</Button>}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">Tip: crop the image to just the QR square, e.g. a photo or screenshot of your PhonePe / GPay / Paytm business QR. A printed QR has no amount in it, so customers must type the amount themselves.</p>
+              </div>
               <div className="space-y-2 sm:col-span-2">
                 <div className="text-sm font-medium">Payment methods enabled</div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
