@@ -3,6 +3,29 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf
 import type { ClubSettings, Invoice, InvoiceItem, Payment } from "@/types/db";
 import { formatLocal } from "@/lib/time";
 import { formatDuration } from "@/lib/utils";
+import { publicEnv } from "@/lib/env";
+
+/**
+ * Fetch the club logo for embedding. Only URLs on the project's own Supabase
+ * host are fetched (no arbitrary server-side requests). PNG/JPEG only —
+ * standard PDF readers can't embed WebP, so those are skipped.
+ */
+async function loadLogo(url: string | null): Promise<{ bytes: Uint8Array; kind: "png" | "jpg" } | null> {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    if (!publicEnv.supabaseUrl || u.host !== new URL(publicEnv.supabaseUrl).host) return null;
+    const res = await fetch(u, { signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length > 2 * 1024 * 1024) return null;
+    if (bytes[0] === 0x89 && bytes[1] === 0x50) return { bytes, kind: "png" };
+    if (bytes[0] === 0xff && bytes[1] === 0xd8) return { bytes, kind: "jpg" };
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 // Standard PDF fonts are WinAnsi-only: use "Rs." and strip unsupported glyphs.
 const money = (n: number) => `Rs. ${Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -26,11 +49,23 @@ export async function renderInvoicePdf(d: { invoice: Invoice; items: InvoiceItem
     p.drawText(safe(t), { x, y: yy, size, font: f, color });
   const right = (t: string, x: number, yy: number, f: PDFFont = font, size = 10) => text(page, t, x - f.widthOfTextAtSize(safe(t), size), yy, f, size);
 
-  text(page, settings.club_name, L, y, bold, 18, green);
+  let L0 = L;
+  const logo = await loadLogo(settings.logo_url);
+  if (logo) {
+    try {
+      const img = logo.kind === "png" ? await pdf.embedPng(logo.bytes) : await pdf.embedJpg(logo.bytes);
+      const scale = Math.min(44 / img.height, 88 / img.width);
+      page.drawImage(img, { x: L, y: y - 44 * 0.45, width: img.width * scale, height: img.height * scale });
+      L0 = L + img.width * scale + 10;
+    } catch {
+      /* unreadable image: ignore */
+    }
+  }
+  text(page, settings.club_name, L0, y, bold, 18, green);
   right("INVOICE", R, y, bold, 18);
   y -= 18;
   for (const line of [settings.address, settings.phone && `Phone: ${settings.phone}`, settings.gstin && `GSTIN: ${settings.gstin}`].filter(Boolean) as string[]) {
-    text(page, line, L, y, font, 9, grey);
+    text(page, line, L0, y, font, 9, grey);
     y -= 12;
   }
   let ry = 782;

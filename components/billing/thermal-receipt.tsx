@@ -27,6 +27,10 @@ export function ThermalReceipt({ invoice: inv, items, payments, settings, paper 
   return (
     <div className={`receipt ${paper === "58mm" ? "receipt-58" : "receipt-80"} p-3 shadow-lg`}>
       <div className="text-center">
+        {settings.logo_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={settings.logo_url} alt="" className="mx-auto mb-1 max-h-[18mm] max-w-[60%] object-contain grayscale" />
+        )}
         <div className="text-[1.3em] font-bold">{settings.club_name}</div>
         {settings.receipt_header && <div>{settings.receipt_header}</div>}
         {settings.address && <div>{settings.address}</div>}

@@ -1,9 +1,9 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { ImageIcon, Loader2, Trash2, Upload } from "lucide-react";
 import type { z } from "zod";
 import { apiFetch } from "@/lib/api/client";
 import { productSchema } from "@/lib/validations";
@@ -19,6 +19,37 @@ type Values = z.input<typeof productSchema>;
 
 export function ProductDialog({ open, onClose, product, categories, onSaved }: { open: boolean; onClose: () => void; product: Product | null; categories: ProductCategory[]; onSaved: () => void }) {
   const form = useForm<Values>({ resolver: zodResolver(productSchema) });
+  const [image, setImage] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  useEffect(() => { if (open) setImage(product?.image_url ?? null); }, [open, product]);
+
+  async function uploadPhoto(file: File) {
+    if (!product) return;
+    const fd = new FormData();
+    fd.append("file", file);
+    setUploading(true);
+    try {
+      const p = await apiFetch<Product>(`/api/products/${product.id}/image`, { method: "POST", body: fd });
+      setImage(p.image_url);
+      toast.success("Photo updated");
+      onSaved();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function removePhoto() {
+    if (!product) return;
+    try {
+      await apiFetch(`/api/products/${product.id}/image`, { method: "DELETE" });
+      setImage(null);
+      onSaved();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
   useEffect(() => {
     if (!open) return;
     form.reset(
@@ -46,6 +77,24 @@ export function ProductDialog({ open, onClose, product, categories, onSaved }: {
       <DialogContent>
         <DialogHeader><DialogTitle>{product ? "Edit product" : "New product"}</DialogTitle></DialogHeader>
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+          <div className="flex items-center gap-3 rounded-lg border p-3 sm:col-span-2">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-secondary">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <ImageIcon className="h-6 w-6 text-muted-foreground" />}
+            </div>
+            {product ? (
+              <div className="flex flex-wrap gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent">
+                  {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} {image ? "Change photo" : "Upload photo"}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={uploading} onChange={(e) => e.target.files?.[0] && uploadPhoto(e.target.files[0])} />
+                </label>
+                {image && <Button type="button" variant="ghost" size="sm" className="text-red-400" onClick={removePhoto}><Trash2 /> Remove</Button>}
+                <span className="w-full text-xs text-muted-foreground">PNG, JPG or WebP, up to 2 MB. Square photos look best.</span>
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">Save the product first, then edit it to add a photo.</span>
+            )}
+          </div>
           <FormField label="Name" className="sm:col-span-2" error={err.name?.message}><Input {...form.register("name")} /></FormField>
           <FormField label="Category" error={err.category_id?.message}>
             <Select {...form.register("category_id")}>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>

@@ -44,8 +44,12 @@ export function ProductGrid({ onAdd, disabled }: { onAdd: (p: Product) => void; 
               key={p.id}
               disabled={disabled}
               onClick={() => onAdd(p)}
-              className={cn("flex flex-col items-start rounded-lg border bg-secondary/40 p-3 text-left transition-colors hover:border-primary/60 hover:bg-secondary disabled:opacity-50", out && "opacity-60")}
+              className={cn("flex flex-col items-start overflow-hidden rounded-lg border bg-secondary/40 p-3 text-left transition-colors hover:border-primary/60 hover:bg-secondary disabled:opacity-50", out && "opacity-60")}
             >
+              {p.image_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.image_url} alt="" loading="lazy" className="-mx-3 -mt-3 mb-2 aspect-[4/3] w-[calc(100%+1.5rem)] max-w-none object-cover" />
+              )}
               <span className="line-clamp-2 text-sm font-medium">{p.name}</span>
               <span className="mt-1 text-sm font-semibold text-primary tabular">{formatCurrency(p.price)}</span>
               {p.track_inventory && <span className={cn("mt-0.5 text-[11px]", out ? "text-red-400" : low ? "text-amber-400" : "text-muted-foreground")}>{out ? "Out of stock" : `${p.stock} in stock`}</span>}

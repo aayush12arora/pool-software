@@ -236,6 +236,7 @@ export interface Product {
   track_inventory: boolean;
   low_stock_threshold: number;
   sku: string | null;
+  image_url: string | null;
   is_active: boolean;
   category?: ProductCategory;
 }

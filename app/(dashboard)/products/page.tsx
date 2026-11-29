@@ -84,7 +84,15 @@ export default function ProductsPage() {
               const low = p.track_inventory && p.stock <= p.low_stock_threshold;
               return (
                 <TableRow key={p.id}>
-                  <TableCell><div className="font-medium">{p.name}</div><div className="text-xs text-muted-foreground">{p.sku}</div></TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-md bg-secondary">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {p.image_url && <img src={p.image_url} alt="" className="h-full w-full object-cover" />}
+                      </div>
+                      <div><div className="font-medium">{p.name}</div><div className="text-xs text-muted-foreground">{p.sku}</div></div>
+                    </div>
+                  </TableCell>
                   <TableCell>{p.category?.name}</TableCell>
                   <TableCell className="text-right tabular">{formatCurrency(p.price)}</TableCell>
                   {canManage && <TableCell className="text-right tabular text-muted-foreground">{p.cost_price !== null ? formatCurrency(p.cost_price) : "—"}</TableCell>}
